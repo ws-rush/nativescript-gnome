@@ -1,0 +1,193 @@
+--- a/jsc/jsc-api.cpp
++++ b/jsc/jsc-api.cpp
+@@ -1,6 +1,12 @@
++// Modified for the standalone GNOME host. See patches/jsc-linux.patch.
+ #include "jsc-api.h"
+ 
++#if defined(__APPLE__)
+ #include <objc/runtime.h>
++#define NS_JSC_BIGINT_AVAILABLE __builtin_available(macOS 15.0, iOS 18.0, *)
++#else
++#define NS_JSC_BIGINT_AVAILABLE true
++#endif
+ 
+ #include <algorithm>
+ #include <cassert>
+@@ -10,6 +16,7 @@
+ #include <functional>
+ #include <list>
+ #include <locale>
++#include <mutex>
+ #include <stdexcept>
+ #include <string>
+ #include <thread>
+@@ -322,13 +329,6 @@
+     JSObjectRef constructor{
+         JSObjectMake(env->context, info->_constructorClass, info)};
+     JSValueRef exception{};
+-    if (length) {
+-      napi_value name;
+-      napi_create_string_utf8(env, utf8name, length, &name);
+-      JSObjectSetProperty(env->context, constructor, JSString("name"),
+-                          ToJSValue(name), kJSPropertyAttributeNone,
+-                          &exception);
+-    }
+     JSObjectSetProperty(
+         env->context, constructor, JSString("length"),
+         JSValueMakeNumber(
+@@ -340,15 +340,43 @@
+     JSObjectSetProperty(env->context, constructor, JSString("prototype"),
+                         prototype, kJSPropertyAttributeDontDelete, &exception);
+ 
+-    //            JSObjectSetPrototype(env->context, prototype,
+-    //            JSObjectGetPrototype(env->context, constructor));
+-    //            JSObjectSetPrototype(env->context, constructor, prototype);
+-
+-    JSObjectSetProperty(env->context, prototype, JSString("constructor"),
+-                        constructor, kJSPropertyAttributeNone, &exception);
+     CHECK_JSC(env, exception);
+ 
+-    *result = ToNapi(constructor);
++    // The public JSC constructor callback does not expose new.target.
++    // Keep the native constructor private and carry it through a JS closure.
++    JSString nativeParameter("nativeConstructor");
++    JSString nameParameter("name");
++    JSStringRef parameters[] = {nativeParameter, nameParameter};
++    JSObjectRef factory = JSObjectMakeFunction(
++        env->context, nullptr, 2, parameters,
++        JSString(R"JS(
++          "use strict";
++          const construct = Reflect.construct;
++          const apply = Reflect.apply;
++          function wrapper(...args) {
++            if (new.target) {
++              return construct(nativeConstructor, [new.target, ...args]);
++            }
++            return apply(nativeConstructor, this, args);
++          }
++          Object.defineProperties(wrapper, {
++            name: {value: name, configurable: true},
++            length: {value: nativeConstructor.length, configurable: true}
++          });
++          wrapper.prototype = nativeConstructor.prototype;
++          wrapper.prototype.constructor = wrapper;
++          return wrapper;
++        )JS"),
++        nullptr, 1, &exception);
++    CHECK_JSC(env, exception);
++    JSValueRef factoryArguments[] = {
++        constructor,
++        JSValueMakeString(env->context, JSString(utf8name, length))};
++    JSValueRef wrapper = JSObjectCallAsFunction(
++        env->context, factory, nullptr, 2, factoryArguments, &exception);
++    CHECK_JSC(env, exception);
++
++    *result = ToNapi(wrapper);
+     return napi_ok;
+   }
+ 
+@@ -428,6 +456,7 @@
+       return false;
+     }
+ 
++#if defined(__APPLE__)
+     napi_env env = napi_env__::get(const_cast<JSGlobalContextRef>(ctx));
+     if (env != nullptr) {
+       void* constructorData = nullptr;
+@@ -455,6 +484,7 @@
+       }
+     }
+ 
++#endif
+     JSValueRef prototypeValue =
+         JSObjectGetProperty(ctx, constructor, JSString("prototype"), exception);
+     if (*exception != nullptr || prototypeValue == nullptr ||
+@@ -531,27 +561,27 @@
+     // Make sure any errors encountered last time we were in N-API are gone.
+     napi_clear_last_error(info->_env);
+ 
++    // Only the closure created by Create can call this private constructor.
++    assert(argumentCount > 0);
++    JSObjectRef newTarget = JSValueToObject(ctx, arguments[0], exception);
++    if (*exception != nullptr) return nullptr;
++    JSValueRef prototypeValue =
++        JSObjectGetProperty(ctx, newTarget, JSString("prototype"), exception);
++    if (*exception != nullptr) return nullptr;
++
+     JSObjectRef instance{JSObjectMake(ctx, info->_class, nullptr)};
+-    JSValueRef prototypeValue =
+-        JSObjectGetProperty(ctx, constructor, JSString("prototype"), exception);
+-    if (*exception == nullptr && prototypeValue != nullptr &&
+-        JSValueIsObject(ctx, prototypeValue)) {
++    if (JSValueIsObject(ctx, prototypeValue)) {
+       JSObjectSetPrototype(ctx, instance, prototypeValue);
+-    }
+-
+-    //            JSObjectSetPrototype(ctx, instance, JSObjectGetPrototype(ctx,
+-    //            constructor));
+-    //
+-    //            JSObjectSetProperty(ctx, instance, JSString("prototype"),
+-    //            JSObjectGetProperty(ctx, constructor, JSString("prototype"),
+-    //            nullptr), kJSPropertyAttributeNone,
+-    //                                nullptr);
++    } else {
++      JSObjectRef object = JSObjectMake(ctx, nullptr, nullptr);
++      JSObjectSetPrototype(ctx, instance, JSObjectGetPrototype(ctx, object));
++    }
+ 
+     napi_callback_info__ cbinfo{};
+     cbinfo.thisArg = ToNapi(instance);
+-    cbinfo.newTarget = ToNapi(constructor);
+-    cbinfo.argc = argumentCount;
+-    cbinfo.argv = ToNapi(arguments);
++    cbinfo.newTarget = ToNapi(newTarget);
++    cbinfo.argc = argumentCount - 1;
++    cbinfo.argv = ToNapi(arguments + 1);
+     cbinfo.data = info->_data;
+ 
+     napi_value result = info->_cb(info->_env, &cbinfo);
+@@ -1577,7 +1607,7 @@
+   CHECK_ENV(env);
+   CHECK_ARG(env, result);
+ 
+-  if (__builtin_available(macOS 15.0, iOS 18.0, *)) {
++  if (NS_JSC_BIGINT_AVAILABLE) {
+     JSValueRef exception{};
+     *result = ToNapi(JSBigIntCreateWithInt64(env->context, value, &exception));
+     CHECK_JSC(env, exception);
+@@ -1592,7 +1622,7 @@
+   CHECK_ENV(env);
+   CHECK_ARG(env, result);
+ 
+-  if (__builtin_available(macOS 15.0, iOS 18.0, *)) {
++  if (NS_JSC_BIGINT_AVAILABLE) {
+     JSValueRef exception{};
+     *result = ToNapi(JSBigIntCreateWithUInt64(env->context, value, &exception));
+     CHECK_JSC(env, exception);
+@@ -1951,7 +1981,7 @@
+   CHECK_ARG(env, result);
+   CHECK_ARG(env, lossless);
+ 
+-  if (__builtin_available(macOS 15.0, iOS 18.0, *)) {
++  if (NS_JSC_BIGINT_AVAILABLE) {
+     RETURN_STATUS_IF_FALSE(env, JSValueIsBigInt(env->context, ToJSValue(value)),
+                            napi_bigint_expected);
+ 
+@@ -1978,7 +2008,7 @@
+   CHECK_ARG(env, result);
+   CHECK_ARG(env, lossless);
+ 
+-  if (__builtin_available(macOS 15.0, iOS 18.0, *)) {
++  if (NS_JSC_BIGINT_AVAILABLE) {
+     RETURN_STATUS_IF_FALSE(env, JSValueIsBigInt(env->context, ToJSValue(value)),
+                            napi_bigint_expected);
+ 
+--- a/jsc/jsr.cpp
++++ b/jsc/jsr.cpp
+@@ -1,4 +1,6 @@
++// Modified for the standalone GNOME host. See patches/jsc-linux.patch.
+ #include "jsr.h"
++#include <cstring>
+ 
+ napi_status js_create_runtime(napi_runtime *runtime) {
+     if (!runtime) return napi_invalid_arg;

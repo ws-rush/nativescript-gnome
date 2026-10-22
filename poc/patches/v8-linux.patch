@@ -1,0 +1,183 @@
+--- a/v8/jsr.h
++++ b/v8/jsr.h
+@@ -1,3 +1,4 @@
++// Modified for the standalone GNOME host. See patches/v8-linux.patch.
+ //
+ // Created by Ammar Ahmed on 01/12/2024.
+ //
+@@ -6,6 +7,7 @@
+ #define TEST_APP_JSR_H
+ 
+ #include <memory>
++#include <mutex>
+ 
+ #include "SimpleAllocator.h"
+ #include "jsr_common.h"
+--- a/v8/jsr.cpp
++++ b/v8/jsr.cpp
+@@ -1,3 +1,4 @@
++// Modified for the standalone GNOME host. See patches/v8-linux.patch.
+ #include "jsr.h"
+ 
+ #include <dlfcn.h>
+@@ -13,7 +14,9 @@
+ #endif
+ 
+ #include "libplatform/libplatform.h"
++#ifndef NS_GNOME_SCRIPT_ONLY
+ #include "v8-fast-api-calls.h"
++#endif
+ 
+ using namespace v8;
+ using namespace tns;
+@@ -27,6 +30,7 @@
+ 
+ tns::SimpleAllocator g_allocator;
+ 
++#ifndef NS_GNOME_SCRIPT_ONLY
+ static void divide(const FunctionCallbackInfo<Value>& args) {
+   CHECK(args[0]->IsInt32());
+   CHECK(args[1]->IsInt32());
+@@ -78,6 +82,8 @@
+   that->Set(name_string, t);
+ }
+ 
++#endif
++
+ JSR::JSR() : isolate(nullptr) {
+   v8::Isolate::CreateParams create_params;
+   create_params.array_buffer_allocator = &g_allocator;
+@@ -140,6 +146,7 @@
+   *env = new napi_env__(jsr->isolate, context, NAPI_VERSION_EXPERIMENTAL);
+   JSR::env_to_jsr_cache.insert(std::make_pair(*env, jsr));
+ 
++#ifndef NS_GNOME_SCRIPT_ONLY
+   v8::Local<v8::FunctionTemplate> func_template = v8::FunctionTemplate::New(
+       jsr->isolate, [](const v8::FunctionCallbackInfo<v8::Value>& args) {
+ 
+@@ -169,12 +176,17 @@
+           v8::String::NewFromUtf8(jsr->isolate, "fastObject").ToLocalChecked(),
+           instance)
+       .FromJust();
++#endif
+ 
+   return napi_ok;
+ }
+ 
+ napi_status js_free_napi_env(napi_env env) {
+   if (env == nullptr) return napi_invalid_arg;
++  v8::Locker locker(env->isolate);
++  v8::Isolate::Scope isolate_scope(env->isolate);
++  v8::HandleScope handle_scope(env->isolate);
++  v8::Context::Scope context_scope(env->context_persistent.Get(env->isolate));
+   JSR::env_to_jsr_cache.erase(env);
+   js_run_env_cleanup_hooks(env);
+   env->DeleteMe();
+@@ -233,7 +245,7 @@
+       v8::String::NewFromUtf8(env->isolate, source).ToLocalChecked();
+   v8::Local<v8::String> fileString =
+       v8::String::NewFromUtf8(env->isolate, file).ToLocalChecked();
+-#if V8_MAJOR_VERSION >= 14
++#if V8_MAJOR_VERSION >= 13
+   v8::ScriptOrigin origin(fileString);
+ #else
+   v8::ScriptOrigin origin(env->isolate, fileString);
+@@ -310,7 +322,7 @@
+   auto fullRequiredModulePathWithSchema =
+       v8::String::NewFromUtf8(env->isolate, filePath.c_str());
+ 
+-#if V8_MAJOR_VERSION >= 14
++#if V8_MAJOR_VERSION >= 13
+   ScriptOrigin origin(fullRequiredModulePathWithSchema.ToLocalChecked());
+ #else
+   ScriptOrigin origin(env->isolate,
+--- a/v8/v8-api.cpp
++++ b/v8/v8-api.cpp
+@@ -1,3 +1,4 @@
++// Modified for the standalone GNOME host. See patches/v8-linux.patch.
+ #include <algorithm>
+ #include <chrono>
+ #include <climits>  // INT_MAX
+@@ -11,7 +12,9 @@
+ 
+ #include "js_native_api.h"
+ #include "v8-api.h"
++#ifndef NS_GNOME_SCRIPT_ONLY
+ #include "v8-module-loader.h"
++#endif
+ 
+ #ifdef ANDROID
+ #include <android/log.h>
+@@ -3298,6 +3301,10 @@
+                                                  napi_value script,
+                                                  const char* source_url,
+                                                  napi_value* result) {
++#ifdef NS_GNOME_SCRIPT_ONLY
++  napi_throw_error(env, nullptr, "ES modules are not supported by the GNOME script host");
++  return napi_generic_failure;
++#else
+   NAPI_PREAMBLE(env);
+   CHECK_ARG(env, script);
+   CHECK_ARG(env, source_url);
+@@ -3458,6 +3465,7 @@
+   *result = v8impl::JsValueFromV8LocalValue(namespace_obj);
+ 
+   return GET_RETURN_STATUS(env);
++#endif
+ }
+ 
+ napi_status NAPI_CDECL napi_add_finalizer(napi_env env, napi_value js_object,
+@@ -3577,7 +3585,7 @@
+ }
+ 
+ namespace v8impl {
+-#if V8_MAJOR_VERSION >= 14
++#if V8_MAJOR_VERSION >= 13
+ #define NAPI_HOSTOBJECT_INTERCEPTED v8::Intercepted
+ #define NAPI_HOSTOBJECT_RETURN_YES return v8::Intercepted::kYes
+ #define NAPI_HOSTOBJECT_RETURN_NO return v8::Intercepted::kNo
+@@ -3676,7 +3684,7 @@
+               isolate->GetCurrentContext()->Global()),
+           v8impl::JsValueFromV8LocalValue(v8Setter), 4, argv, &result);
+       if (status == napi_ok) {
+-#if V8_MAJOR_VERSION < 14
++#if V8_MAJOR_VERSION < 13
+         info.GetReturnValue().Set(v8impl::V8LocalValueFromJsValue(result));
+ #endif
+         NAPI_HOSTOBJECT_RETURN_YES;
+@@ -3689,7 +3697,7 @@
+     } else {
+       if (target->Set(isolate->GetCurrentContext(), property, value)
+               .FromMaybe(false)) {
+-#if V8_MAJOR_VERSION < 14
++#if V8_MAJOR_VERSION < 13
+         info.GetReturnValue().Set(value);
+ #endif
+         NAPI_HOSTOBJECT_RETURN_YES;
+@@ -3821,7 +3829,7 @@
+               info.GetIsolate()->GetCurrentContext()->Global()),
+           v8impl::JsValueFromV8LocalValue(v8Setter), 4, argv, &result);
+       if (status == napi_ok) {
+-#if V8_MAJOR_VERSION < 14
++#if V8_MAJOR_VERSION < 13
+         info.GetReturnValue().Set(v8impl::V8LocalValueFromJsValue(result));
+ #endif
+         NAPI_HOSTOBJECT_RETURN_YES;
+@@ -3834,7 +3842,7 @@
+     } else {
+       if (target->Set(info.GetIsolate()->GetCurrentContext(), index, value)
+               .FromMaybe(false)) {
+-#if V8_MAJOR_VERSION < 14
++#if V8_MAJOR_VERSION < 13
+         info.GetReturnValue().Set(value);
+ #endif
+         NAPI_HOSTOBJECT_RETURN_YES;
+@@ -3986,7 +3994,7 @@
+ 
+   v8::Local<v8::String> superPropertyName =
+       v8::String::NewFromUtf8(isolate, "super").ToLocalChecked();
+-#if V8_MAJOR_VERSION >= 14
++#if V8_MAJOR_VERSION >= 13
+   if (!hostObject
+            ->SetNativeDataProperty(
+                context, superPropertyName,

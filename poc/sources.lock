@@ -1,0 +1,4 @@
+ios https://github.com/NativeScript/ios.git 20935bd5069c21b6c8af9b896d9db74cf4db647e
+napi-ios https://github.com/NativeScript/napi-ios.git 5b697b393152f973dd392851fd72dacf03a7a0c9
+gjs https://github.com/GNOME/gjs.git 149411d4a294dd98f4268e121962b8c670ca578e
+gtkx https://github.com/gtkx-org/gtkx.git cab52be1802a3916c7040aa8cccdbe540dba41bc

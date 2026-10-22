@@ -1,0 +1,87 @@
+{
+  "platform": "linux-x86_64-debian-testing",
+  "note": "Locally unpacked development archives. Host libraries must also satisfy their runtime dependencies.",
+  "packages": [
+    {
+      "file": "libada-url0-3_3.4.4-1+b1_amd64.deb",
+      "package": "libada-url0-3",
+      "archive_url": "https://deb.debian.org/debian/pool/main/a/ada-url/libada-url0-3_3.4.4-1%2Bb1_amd64.deb",
+      "version": "3.4.4-1+b1",
+      "architecture": "amd64",
+      "sha256": "c5376a5214a7dc05e7047a77e3276d623aeb8cc495fc7b1255a00a19d91363e9",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libcares2_1.34.8-1_amd64.deb",
+      "package": "libcares2",
+      "archive_url": "https://deb.debian.org/debian/pool/main/c/c-ares/libcares2_1.34.8-1_amd64.deb",
+      "version": "1.34.8-1",
+      "architecture": "amd64",
+      "sha256": "c0c12f1e930bd11f3117d4b406fe462dadadea7abf30ba77b183ddf6a566e31a",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libhdr-histogram6_0.11.8-4+b2_amd64.deb",
+      "package": "libhdr-histogram6",
+      "archive_url": "https://deb.debian.org/debian/pool/main/libh/libhdr-histogram/libhdr-histogram6_0.11.8-4%2Bb2_amd64.deb",
+      "version": "0.11.8-4+b2",
+      "architecture": "amd64",
+      "sha256": "7b85480560516b4dfe41d2962b4bba9c4a62de77a90ff311c7b9087cf1253239",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libnode-dev_24.22.0+dfsg+~cs24.19.2-2_amd64.deb",
+      "package": "libnode-dev",
+      "archive_url": "https://deb.debian.org/debian/pool/main/n/nodejs/libnode-dev_24.22.0%2Bdfsg%2B~cs24.19.2-2_amd64.deb",
+      "version": "24.22.0+dfsg+~cs24.19.2-2",
+      "architecture": "amd64",
+      "sha256": "7bf2caf484b88aedccd4ae8db6c58416d2e35acfde89871519d24d3806a50fc8",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libnode137_24.22.0+dfsg+~cs24.19.2-2_amd64.deb",
+      "package": "libnode137",
+      "archive_url": "https://deb.debian.org/debian/pool/main/n/nodejs/libnode137_24.22.0%2Bdfsg%2B~cs24.19.2-2_amd64.deb",
+      "version": "24.22.0+dfsg+~cs24.19.2-2",
+      "architecture": "amd64",
+      "sha256": "eafecff17bb53c7501fa2346e2478e9c4ffd292e6651f2691972e4643c7e07bf",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libsimdjson33_4.6.11-1_amd64.deb",
+      "package": "libsimdjson33",
+      "archive_url": "https://deb.debian.org/debian/pool/main/s/simdjson/libsimdjson33_4.6.11-1_amd64.deb",
+      "version": "4.6.11-1",
+      "architecture": "amd64",
+      "sha256": "6bfeabbd61ca7cd33cf4c45e4e3d2fcc73163bd4387d492ebcca37b633aca938",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libsimdutf35_9.3.0+really9.1.2-1_amd64.deb",
+      "package": "libsimdutf35",
+      "archive_url": "https://deb.debian.org/debian/pool/main/s/simdutf/libsimdutf35_9.3.0%2Breally9.1.2-1_amd64.deb",
+      "version": "9.3.0+really9.1.2-1",
+      "architecture": "amd64",
+      "sha256": "bdd29648959ed9e9e231c2f0d52a27f5118a6966149d5d40f02c06ac6891d8ed",
+      "directory": "engine-deps"
+    },
+    {
+      "file": "libgirepository-2.0-dev_2.90.0-1_amd64.deb",
+      "package": "libgirepository-2.0-dev",
+      "archive_url": "https://deb.debian.org/debian/pool/main/g/glib2.0/libgirepository-2.0-dev_2.90.0-1_amd64.deb",
+      "version": "2.90.0-1",
+      "architecture": "amd64",
+      "sha256": "dcdc0de9b8ea103906e4035bfc436ff3fc6d61a9bf486bc6ed82fb101df999f7",
+      "directory": "deps"
+    },
+    {
+      "file": "gir1.2-upowerglib-1.0_1.90.9-1_amd64.deb",
+      "package": "gir1.2-upowerglib-1.0",
+      "archive_url": "https://deb.debian.org/debian/pool/main/u/upower/gir1.2-upowerglib-1.0_1.90.9-1_amd64.deb",
+      "version": "1.90.9-1",
+      "architecture": "amd64",
+      "sha256": "fdeb4ed6ce4f31ab0a6636fa068c2839ee9fd1d1c82b20fd67797a41a3685135",
+      "directory": "battery-deps"
+    }
+  ]
+}

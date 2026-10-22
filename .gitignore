@@ -1,0 +1,9 @@
+# Generated dependencies and build/test artifacts (PoC-local).
+.references/
+.build/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# Local agent/session databases, never publication inputs.
+.deciduous/
