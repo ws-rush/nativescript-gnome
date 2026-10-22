@@ -10,7 +10,8 @@ The detailed proposal and source investigations here were written on **2026-10-2
 - [Source baselines](research/source-baselines.md): exact upstream revisions and original PoC hashes.
 - [Runtime readiness](research/runtime-readiness.md), [Core integration](research/core-integration.md), [CLI integration](research/cli-integration.md).
 - [Original dependency graph](research/dependency-graph.json): eight initial units and 22 later work packages.
-- [Review status](reviews/plan-review.md): independent planning review did **not** complete; no approval is implied.
+- [Original review status](reviews/plan-review.md): the first independent attempt stopped at a usage limit.
+- [Late original-text review](reviews/plan-review-original-rework.md): REWORK for callback-thread safety and optional-hardware acceptance. It covers an earlier 916-line proposal without an immutable fingerprint, not the archived 930-line revision. The [current roadmap](../README.md) retains these constraints; neither report approves execution.
 - `decisions.tsv`: historical planning decisions.
 
 ## Reading old paths and status statements

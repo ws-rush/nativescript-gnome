@@ -8,7 +8,7 @@
 - [ ] Refresh [NativeScript's runtime status](../research/README.md). The PoC pins an adapter snapshot; it does not automatically track the newer runtime monorepo or its other branches.
 - [ ] Obtain maintainer agreement on experimental scope, repository placement, engine-provider reuse, package ownership and ongoing CI/release responsibility. No official GNOME package/repository has been allocated.
 - [ ] Review the [runtime](archive/research/runtime-readiness.md), [CLI](archive/research/cli-integration.md) and [Core](archive/research/core-integration.md) source investigations. Their upstream revisions are historical, not current checkout guarantees.
-- [ ] Independently review the implementation plan before executing it. The original detailed plan's independent review did not complete.
+- [ ] Reconcile the [original-text review findings](archive/reviews/plan-review-original-rework.md), then independently review the current implementation plan before executing it. The late review returned REWORK on an earlier, unfingerprinted proposal—not approval of the archived revision.
 
 Do not begin with a giant `@nativescript/core` PR or advertise a supported platform from a window screenshot.
 
@@ -25,7 +25,7 @@ These are proposed work units, **not existing GitHub PRs**. Every unit needs a f
 | G04 | Normalize metadata and namespace/name projection | Deterministic versions, collision diagnostics and matching runtime/type inventory |
 | G05 | Complete scalar/error/out-reference ABI handling | Native expected-result fixtures on both engines, including failure and ownership cases |
 | G06 | Replace session-long object/closure pinning | Forced-GC/destruction counters, callback cycles, thread-safe disposal and sanitizer evidence |
-| G07 | Integrate GLib and engine jobs | Promises, timers, worker callbacks, reentrancy, cancellation and shutdown/liveness tests |
+| G07 | Integrate GLib and engine jobs | Promises, timers, worker callbacks, reentrancy, cancellation and shutdown/liveness tests; explicit safe callback-thread policy |
 
 G01 follows G00; G02 follows G01; G03 follows G00–G02; G04 follows G03; G05 follows G04. G06 needs G02/G04/G05; G07 needs G01/G02/G05/G06. Engine-independent GNOME bindings must remain one backend, not one implementation per engine.
 
@@ -47,6 +47,8 @@ CLI tarball/launch experiments need not wait for a fully supported release. Core
 - **Engine seam:** the PoC uses NativeScript's Node-API adapter interface. Current upstream also has direct-engine backends; choose the maintained seam with maintainers rather than assuming the repository name settles it.
 - **Coverage:** typelib discovery is not complete invocation support. Public APIs absent from GI need supplemental metadata or native plugins.
 - **Lifetime:** current object/callback pinning and an open host handle scope are demo shortcuts, not production GC.
+- **Callback safety:** deliver owner-thread synchronous callbacks inline; keep foreign-thread synchronous-return callbacks explicitly unsupported in the first tranche. Blocking rendezvous needs a separately reviewed lock/reentrancy contract and deadlock fixtures; no-return async delivery is separate.
+- **Hardware gates:** a handled missing battery/service is a valid baseline result, not a fabricated hardware PASS or a blocker to proposing the runtime. Isolated service/error fixtures remain mandatory; real battery evidence is required only for a claimed hardware integration tier.
 - **Core traps:** non-Android `_iosView` fallthrough, eager globals/barrel imports, resource/XML platform selectors and crypto fallthrough need explicit fixes.
 - **Tooling traps:** package lookup, platform registries, mobile device discovery, LiveSync and debugging contain separate closed-world assumptions.
 - **Acceptance:** an ordinary documented NativeScript app built and run through GNOME tooling is the final platform gate.
